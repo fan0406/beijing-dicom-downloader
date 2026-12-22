@@ -1,0 +1,7 @@
+*.dcm
+*.dicom
+*.log
+.env*
+__pycache__/
+.DS_Store
+src/v502/
