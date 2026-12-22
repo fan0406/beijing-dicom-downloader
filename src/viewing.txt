@@ -1,0 +1,18 @@
+下载后怎么看片
+
+点「立即查看」打开本次 DICOM 文件夹。保留里面的所有 series_ 子文件夹。CT 和核磁都可以用以下任一软件打开，软件需另行安装。
+
+Weasis · 快速翻片
+官方下载 https://weasis.org/en/getting-started/download-dicom-viewer/
+1. 启动 Weasis，把整个 DICOM 文件夹拖到空白主窗口中央。
+2. 如果拖入没有反应，打开 Import DICOM，选 Local Device，选择本次文件夹并包含子目录，再点 Import。
+3. 在左侧找到对应日期的检查，双击序列缩略图。把鼠标移到图像上，滚动滚轮逐层查看。
+
+3D Slicer · 多平面查看及三维重建
+官方下载 https://download.slicer.org/
+1. 点击左上角 DCM（DICOM），选择 Import DICOM files，选中本次 DICOM 文件夹。
+2. 导入完成后进入 Show DICOM database，依次选患者、检查、序列，点 Load 加载。
+3. CT 可先选薄层序列，跳过 Scout 定位片。核磁可按 TRA（横断）、COR（冠状）、SAG（矢状）分别查看原始方向。
+4. 在切片上滚动翻层。右上角三维窗口默认可能为空。需要查看 CT 骨骼时，进入 Volume Rendering，选择 CT 序列，打开眼睛图标并选择 CT-Bone 预设。
+
+请勿把影像、二维码、访问密码或含身份信息的截图提交到公开仓库或讨论区。
