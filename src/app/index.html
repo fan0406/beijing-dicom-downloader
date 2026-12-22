@@ -1,0 +1,179 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DICOM 影像助手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f7;color:#152f42;font:15px/1.65 -apple-system,BlinkMacSystemFont,sans-serif}main{width:min(610px,94%);margin:5vh auto}header,section{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:16px}strong{color:#087565;letter-spacing:1px}article{padding:clamp(18px,5vw,36px);border:1px solid #dce5eb;background:white;border-radius:22px;box-shadow:0 12px 40px #16394d0a}h1{font-size:28px;margin:0}p,small,footer{font-size:13px;color:#566f7e;margin:4px 0 12px}label{display:block;margin:16px 0 6px;font-weight:600}input,select,button{font:inherit;border:1px solid #cad7de;border-radius:10px;padding:10px 12px;background:white;color:inherit}input,select{width:100%}button{cursor:pointer;flex-shrink:0;font-weight:600;color:#076e64}button:hover{background:#eaf7f4}button:disabled{opacity:.55;cursor:default}#download,#install{width:100%;background:#087767;color:white;border:0;margin-top:18px;padding:13px}#download:hover,#install:hover{background:#095e54}#folder{overflow-wrap:anywhere;font-size:14px}aside{background:#eef7f6;border-radius:12px;padding:14px;margin-top:18px;color:#135d57}footer{margin:16px 6px}#count{white-space:nowrap}#quit{border:none;background:transparent}#open{margin-top:10px}[hidden]{display:none!important}
+.choices{justify-content:flex-start;flex-wrap:wrap}.choices button{flex:1}#folder{margin:10px 0 0}details{margin-top:18px;font-size:14px}summary{cursor:pointer;font-weight:600}#groups section{border-bottom:1px solid #e9eff1;padding:6px 0;overflow-wrap:anywhere}#groups b{color:#087767}input:focus{outline:2px solid #078678}#download:disabled{opacity:.58}#qrZone{display:block;text-align:center;background:#f2faf8;color:#066d60;border:1.5px dashed #77afa1;border-radius:14px;padding:16px 8px;cursor:pointer}#qrZone.over,#qrZone:hover{background:#dcf5ee;border-color:#067664}#qrZone small{font-weight:400;display:block;margin:4px 0 0}#qrFeedback{margin-top:7px}#qrZone svg{vertical-align:middle;margin-right:7px}#qrFile:focus-visible+label{outline:2px solid #078678}#qrFile{position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0}#qrFeedback:empty{display:none}main{margin:3vh auto}aside p:empty{display:none}#msg{font-size:18px}#folder{min-width:0}#status section:has(#reset[hidden]){display:none}.pwBox{position:relative}.pwBox input{padding-right:82px}#togglePw{position:absolute;top:50%;right:5px;transform:translateY(-50%);padding:6px 10px;display:flex;align-items:center;gap:5px;border:0;font-size:14px}#togglePw svg{width:18px;height:18px}#togglePw[aria-pressed=false] .slash{display:none}#viewers details{border-top:1px solid #dae6ea;padding-top:12px}#viewers a{color:#087767}#viewers ol{padding-left:22px}</style>
+<main data-version="DICOM-5.0.2"><header><strong>◉　DICOM　/　本机备份　5.0.2</strong><button id="quit">退出助手</button></header>
+<article><h1>下载 CT / 核磁影像</h1><p>北京市电子胶片系统 · 全部可导出序列</p>
+<div id="setup" hidden>请确认已完整解压应用。</div>
+<form id="form" autocomplete="off" hidden onsubmit="return false">
+<input id="qrFile" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif">
+<label for="qrFile" id="qrZone"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 11v4h3v3h4M18 11v3M11 18h2"/></svg>选择二维码图片<small>拖入分享页截图，或按 ⌘ V 粘贴 · 仅在本机识别</small></label>
+<p id="qrFeedback" role="status"></p>
+<label for="url">影像分享链接</label><input id="url" type="text" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" readonly onfocus="this.readOnly=false">
+<label for="pw">六位访问密码</label><div class="pwBox"><input id="pw" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" data-1p-ignore data-lpignore="true" readonly onfocus="this.readOnly=false"><button id="togglePw" type="button" aria-controls="pw" aria-pressed="false" aria-label="查看密码"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg><span id="pwText">查看</span></button></div>
+<label>保存位置</label>
+<section><span id="folder">尚未选择</span><button type="button" id="pick">选择文件夹…</button></section>
+<button type="button" id="download">开始下载</button></form>
+<aside aria-live="polite" id="status"><section><b id="msg">连接本机助手…</b><span id="count"></span></section>
+<p id="notice" style="color:#9f3728"></p><p id="location" style="overflow-wrap:anywhere"></p>
+<p id="excluded"></p>
+<div id="controls" hidden>
+<section class="choices"><button id="pause">暂停下载</button><button id="resume" style="background:#087767;color:white">继续下载</button><button id="stop" style="color:#a3392b">停止下载</button></section>
+<small>停止后返回首页，已保存的文件会保留。</small></div>
+<section class="choices"><button id="open" style="margin:0;background:#087767;color:white" hidden>立即查看</button><button id="reset" hidden>新建下载</button></section></aside>
+<div id="viewers" hidden style="margin-top:22px">
+<b>下载后怎么看片？</b>
+<p>点「立即查看」打开文件夹。CT 和核磁都能用下面两款软件，任选一款安装即可。</p>
+<details open><summary>Weasis　快速翻片</summary>
+<ol><li>打开 Weasis，把整个检查文件夹拖到空白主窗口中央。</li><li>双击左侧序列缩略图，把鼠标移到图像上，滚动翻层。</li></ol>
+<a href="https://weasis.org/en/getting-started/download-dicom-viewer/" target="_blank" rel="noopener noreferrer">下载 Weasis ↗</a></details>
+<details><summary>3D Slicer　多平面查看与三维重建</summary>
+<ol><li>点击 DCM → Import DICOM files，选择整个检查文件夹。</li><li>进入 Show DICOM database，选患者、检查和序列，再点 Load。</li><li>CT 优先选薄层序列。核磁按 TRA（横断）、COR（冠状）、SAG（矢状）查看。</li><li>如需看 CT 骨骼，在 Volume Rendering 选中 CT 序列，打开眼睛图标，选择 CT-Bone。</li></ol>
+<a href="https://download.slicer.org/" target="_blank" rel="noopener noreferrer">下载 3D Slicer ↗</a></details></div>
+</article><footer>仅用于本人或已获授权的检查。二维码在本机识别，开始下载时访问医院分享页。请将影像保存在非共享目录。</footer></main>
+<script src="__QR_PATH__"></script>
+<script>
+const el=id=>document.getElementById(id)
+let sending=false,closed=false,current=null
+const zone=el('qrZone'),fileInput=el('qrFile'),feedback=el('qrFeedback')
+let decoding=false
+function showPassword(visible=false){
+ const label=visible?'隐藏':'查看'
+ el('pw').type=visible?'text':'password'
+ el('togglePw').setAttribute('aria-pressed',String(visible))
+ el('togglePw').setAttribute('aria-label',label+'密码')
+ el('pwText').textContent=label
+}
+el('togglePw').onclick=()=>showPassword(el('pw').type==='password')
+document.addEventListener('visibilitychange',()=>{if(document.hidden)showPassword()})
+
+function reportQR(text,bad=false){
+ feedback.textContent=text
+ feedback.style.color=bad?'#a3392b':'#006554'
+}
+function supported(v){
+ try{
+ const u=new URL(v)
+ return /^https:\/\/(?:cyemis\.bjcyh\.mobi(?::8082|:443)?|bjsyxpt\.medicalimagecloud\.com(?::10808|:443)?)\//i.test(v)&&!/[\\\s]/.test(v)&&
+ /^\/+(?:t\/[a-z0-9_-]{6,128}|ExamShare\/ViewImage\/[a-f0-9]{8}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{12})\/*$/i.test(u.pathname)
+ }catch{return false}
+}
+function refreshButtons(){
+ const blocked=decoding||!!current?.busy,locked=current?.phase==='failed'
+ document.querySelectorAll('button,input').forEach(e=>e.disabled=blocked)
+ for (const id of ['url','qrFile','pick'])el(id).disabled=blocked||locked
+ el('qrZone').hidden=locked
+ el('url').placeholder=locked?'使用当前任务的分享链接':''
+ el('download').disabled=blocked||!current?.folder
+}
+async function scan(file){
+ if(!['new','retry'].includes(current?.phase)||decoding||closed||!current?.ready||current.busy)return
+
+ showPassword()
+ el('url').value=el('pw').value=''
+ if(!file||!/^image\/(png|jpe?g|webp|heic|heif)$/i.test(file.type))return reportQR('请选择 PNG、JPG 或 WebP 格式的截图。',true)
+ if(file.size>20*1024*1024)return reportQR('图片超过 20 MB，请裁剪后再试。',true)
+ decoding=true
+ refreshButtons()
+ reportQR('正在本机识别…')
+ const image=new Image(),url=URL.createObjectURL(file)
+ try{
+ image.src=url
+ await image.decode()
+ const w=image.naturalWidth,h=image.naturalHeight
+ const canvas=document.createElement('canvas')
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ let code
+ for(const edge of [1434,2100,3000]){
+  const scale=Math.min(1,edge/Math.max(w,h))
+  canvas.width=Math.round(w*scale)+48
+  canvas.height=Math.round(h*scale)+48
+  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(image,24,24,canvas.width-48,canvas.height-48)
+  const pix=ctx.getImageData(0,0,canvas.width,canvas.height)
+  code=jsQR(pix.data,pix.width,pix.height)
+  if(code||scale===1)break
+ }
+ if(!code)return reportQR('未识别到二维码，请裁剪到完整二维码并保留四周白边。',true)
+ const link=code.data.trim()
+ if(!supported(link))return reportQR('已读到二维码，请使用北京市电子胶片系统的分享码。',true)
+ el('url').value=link
+ el('pw').value=''
+ reportQR('已识别分享链接，请输入六位密码。')
+ }catch{reportQR('图片读取失败，请改用 PNG 或 JPG 截图。',true)}
+ finally{
+ URL.revokeObjectURL(url)
+ decoding=false;refreshButtons()
+ if(feedback.textContent.startsWith('已识别'))el('pw').focus()
+ }
+}
+fileInput.onchange=()=>{const file=fileInput.files[0];fileInput.value='';scan(file)}
+window.addEventListener('paste',e=>{
+ const item=Array.from(e.clipboardData?.items||[]).find(x=>x.kind==='file'&&x.type.startsWith('image/'))
+ if(item){e.preventDefault();scan(item.getAsFile())}
+})
+window.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();zone.classList.add('over')}})
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)zone.classList.remove('over')})
+window.addEventListener('drop',e=>{
+ e.preventDefault();zone.classList.remove('over')
+ if(e.dataTransfer.files.length!==1)return reportQR('请一次选择一张二维码截图。',true)
+ scan(e.dataTransfer.files[0])
+})
+el('url').oninput=()=>reportQR('')
+function clearInputs(){
+ showPassword()
+ reportQR('')
+ for(const id of ['url','pw','qrFile'])el(id).value=''
+}
+window.addEventListener('pagehide',clearInputs)
+function render(s){
+ const previous=current
+ current=s
+ const done=s.phase==='success',failed=['failed','retry'].includes(s.phase),running=['running','pausing','paused','stopping'].includes(s.phase)
+ el('form').hidden=!s.ready||done||running
+ el('setup').hidden=s.ready
+ el('folder').textContent=s.folder||'尚未选择'
+ el('msg').textContent=s.msg
+ el('notice').textContent=s.notice||''
+ el('count').textContent=s.out?s.count+(s.total&&!done?' / '+s.total:'')+' 个文件':''
+ el('location').textContent=s.out
+ el('excluded').textContent=s.excluded?'另有 '+s.excluded+' 项 SR 报告，未计入影像文件。':''
+ el('open').hidden=!done
+ el('viewers').hidden=!done
+ el('reset').hidden=!done&&!(failed&&s.count>0)
+ el('download').textContent=s.busy?'处理中…':failed?(s.count?'继续下载剩余部分':'重新下载'):'开始下载'
+ el('status').style.background=failed?'#fff4ed':'#eef7f6'
+ if(done||s.phase==='new'&&previous?.phase==='stopping')clearInputs()
+ refreshButtons()
+ el('controls').hidden=!running
+ for(const [id,show] of [['pause',s.phase==='running'],['resume',s.phase==='paused'],['stop',running&&s.phase!=='stopping']]){
+   el(id).hidden=!show
+   el(id).disabled=!show
+ }
+}
+async function act(action='status'){
+ if(closed||sending||decoding&&action!=='status')return
+ const d={act:action,job:current?.job}
+ if(action==='download'){
+  showPassword()
+  d.url=el('url').value.trim();d.pw=el('pw').value.trim()
+  if((!supported(d.url)&&!(current.phase==='failed'&&!d.url))||!/^\d{6}$/.test(d.pw)){alert('请检查分享链接和六位数字密码');return}
+  d.target=current.out||current.folder
+ }
+ sending=true
+ try{
+ const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+ if(!r.ok)throw Error()
+ const s=await r.json()
+ if(action==='quit'&&!s.busy){closed=true;clearInputs();document.querySelector('main').textContent='已退出，可关闭此页。';return}
+ if(action==='reset'||action==='stop')clearInputs()
+ render(s)
+ }catch{el('msg').textContent='本机服务未连接，请重新打开 影像助手。'}
+ finally{sending=false}
+}
+if(location.hostname==='127.0.0.1'){
+ document.querySelectorAll('button:not(#togglePw)').forEach(e=>e.onclick=async()=>{while(sending)await new Promise(r=>setTimeout(r,50));if(!e.disabled&&!e.hidden)act(e.id)})
+ clearInputs();act();setInterval(()=>{if(current?.busy||!current)act()},450)
+ setInterval(()=>act(),45000)
+}
+</script></html>
